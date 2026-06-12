@@ -474,19 +474,15 @@ async function parseWhatsApp(){
   if(!msg)return;
   const btn=document.getElementById("btnParse"); btn.innerHTML='<span class="spinner"></span>&nbsp;Analyse…'; btn.disabled=true;
   const today=ymd(new Date());
-  const prompt=`Tu transformes un message WhatsApp en évènement d'agenda pour une entreprise de BTP au Congo. Aujourd'hui : ${today} (${frDateFull(today)}).
-Message : """${msg}"""
-Réponds UNIQUEMENT avec un objet JSON, sans texte ni Markdown :
-{"title":"...","date":"YYYY-MM-DD","start":"HH:MM" ou null,"end":"HH:MM" ou null,"notes":"..."}
-Résous les dates relatives par rapport à aujourd'hui. Titre court et clair, notes = détails utiles (chantier, matériel, rappel).`;
+  // Proxy IA : le modèle et le prompt système vivent côté n8n (webhook public).
+  // Réponse attendue : {title,date,start,end,notes}. Si échec -> localParse().
   let parsed=null;
   try{
-    const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:prompt}]})});
+    const res=await fetch("https://n8n.bisse-ia.ch/webhook/demo-parse",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({message:msg,today})});
     const data=await res.json();
-    const text=(data.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("").replace(/```json|```/g,"").trim();
-    parsed=JSON.parse(text);
-  }catch(e){ parsed=localParse(msg,today); }
+    if(data && data.title) parsed=data;
+  }catch(e){ parsed=null; }
   if(!parsed||!parsed.title) parsed=localParse(msg,today);
   box.innerHTML=`
     <div class="parsed">
