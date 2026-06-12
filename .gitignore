@@ -1,0 +1,12 @@
+# OS / éditeurs
+.DS_Store
+Thumbs.db
+*.swp
+*~
+:Zone.Identifier
+
+# Logs / divers
+*.log
+node_modules/
+.env
+.env.*
